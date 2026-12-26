@@ -13,8 +13,9 @@ This guide connects **real Gemini Vision**, **Supabase (Postgres + Storage)**, a
 3. Save it for `.env.local` and Vercel:
    ```env
    GEMINI_API_KEY=your_gemini_api_key_here
-   GEMINI_MODEL=gemini-2.5-flash
+   GEMINI_MODEL=gemini-3.8-flash
    ```
+   > **Free-tier note:** Official Gemini API docs confirm `gemini-3.8-flash` (GA) supports image input, structured JSON outputs, and the free tier. If you hit free-tier daily request limits during judging, you can switch `GEMINI_MODEL` to `gemini-3.5-flash-lite` (higher free-tier quota) without changing code.
 4. Never prefix with `NEXT_PUBLIC_`. This key is only ever read inside Next.js server routes (`src/lib/gemini.ts`).
 
 ---
@@ -32,7 +33,9 @@ This guide connects **real Gemini Vision**, **Supabase (Postgres + Storage)**, a
    - `public.rate_limits` + `check_and_increment_rate_limit()` RPC (atomic serverless rate limiting)
    - **Strict RLS lockdown**: `anon` and `authenticated` have ZERO direct table access; all DB reads/writes run exclusively through Next.js API routes using `SUPABASE_SERVICE_ROLE_KEY`
    - Public-read-only Storage bucket `flood-photos` (1 MB max, JPEG/PNG/WebP only; uploads only via server)
-6. Go to **Project Settings → API** and copy:
+6. **Seed the 5 non-expiring Delhi Demo pins** (including Minto Road underpass):
+   - Open a new query in **SQL Editor**, paste [`supabase/seed.sql`](./supabase/seed.sql), and click **Run** (safe to re-run; uses `ON CONFLICT (id) DO UPDATE`).
+7. Go to **Project Settings → API** and copy:
    - **Project URL** → `SUPABASE_URL`
    - **service_role (secret)** key → `SUPABASE_SERVICE_ROLE_KEY` (server-only, never `NEXT_PUBLIC_`)
 
@@ -57,14 +60,14 @@ cp .env.example .env.local
 Fill in:
 ```env
 GEMINI_API_KEY=...
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.8-flash
 SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=...
 SUPABASE_STORAGE_BUCKET=flood-photos
 DEVICE_HMAC_SECRET=...
 ```
 
-Seed the 5 non-expiring **Delhi Demo pins** (including Minto Road underpass):
+If you prefer seeding from the CLI instead of `supabase/seed.sql`:
 ```bash
 set -a && source .env.local && set +a && npm run seed
 ```
@@ -74,11 +77,11 @@ Verify locally with `npm run dev` — the `"Mock AI"` badge in the header should
 
 ## 5. Deploy to Vercel (Free Tier)
 
-1. Push the `floodlens` folder to a GitHub repository (confirm `git status` does NOT show `.env.local` or `.data/`).
+1. Push the `floodlens` folder to GitHub (`https://github.com/sameer-Creates01/floodlens`) — confirm `git status` does NOT show `.env.local` or `.data/`.
 2. Open [Vercel](https://vercel.com/new) and import that repository.
 3. Add **Environment Variables** (Production & Preview):
    - `GEMINI_API_KEY`
-   - `GEMINI_MODEL` (`gemini-2.5-flash`)
+   - `GEMINI_MODEL` (`gemini-3.8-flash`)
    - `SUPABASE_URL`
    - `SUPABASE_SERVICE_ROLE_KEY`
    - `SUPABASE_STORAGE_BUCKET` (`flood-photos`)

@@ -1,4 +1,4 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import {
   analyzeWithSingleRetry,
   FLOOD_ANALYSIS_PROMPT,
@@ -116,7 +116,7 @@ export async function analyzeFloodPhoto(params: {
     };
   }
 
-  const model = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
+  const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.8-flash";
   const ai = new GoogleGenAI({ apiKey });
   const base64Data = Buffer.from(params.bytes).toString("base64");
 
@@ -138,7 +138,9 @@ export async function analyzeFloodPhoto(params: {
         promptText,
       ],
       config: {
-        temperature: 0.1,
+        // Per Gemini 3.8 Flash docs, sampling params like temperature are deprecated;
+        // use thinkingLevel (LOW saves latency/free-tier quota; MINIMAL is unsupported on 3.8 Flash).
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         responseMimeType: "application/json",
         responseJsonSchema: GEMINI_RESPONSE_JSON_SCHEMA,
       },
