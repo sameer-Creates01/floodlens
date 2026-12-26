@@ -69,6 +69,13 @@ revoke all on public.reports from anon, authenticated;
 revoke all on public.report_votes from anon, authenticated;
 revoke all on public.rate_limits from anon, authenticated;
 
+-- Explicitly grant server-only service_role access (prevents "permission denied for table reports"
+-- on projects where default privileges do not auto-grant public tables to service_role).
+grant usage on schema public to service_role;
+grant select, insert, update, delete on public.reports to service_role;
+grant select, insert, update, delete on public.report_votes to service_role;
+grant select, insert, update, delete on public.rate_limits to service_role;
+
 -- Atomic serverless-safe rate limiter RPC (callable only by service_role).
 create or replace function public.check_and_increment_rate_limit(
   p_key_hash text,

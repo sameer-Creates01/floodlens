@@ -5,11 +5,11 @@ import {
   AlertCircle,
   Camera,
   CheckCircle2,
+  Image as ImageIcon,
   Loader2,
   MapPin,
   Navigation,
   ShieldCheck,
-  Upload,
   X,
 } from "lucide-react";
 import {
@@ -45,7 +45,8 @@ export function ReportSheet({
   onClose,
   onCreated,
 }: ReportSheetProps) {
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
+  const galleryInputRef = useRef<HTMLInputElement | null>(null);
   const [compressed, setCompressed] = useState<CompressedImage | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [compressing, setCompressing] = useState(false);
@@ -94,6 +95,8 @@ export function ReportSheet({
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    // Reset so re-selecting the same photo triggers onChange on mobile browsers.
+    e.target.value = "";
     if (!file) return;
     setErrorMsg(null);
     setNoFloodResult(null);
@@ -300,11 +303,19 @@ export function ReportSheet({
           </div>
 
           <input
-            ref={fileInputRef}
-            id="photo-input"
+            ref={cameraInputRef}
+            id="camera-photo-input"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={handleFileChange}
+            className="sr-only"
+          />
+          <input
+            ref={galleryInputRef}
+            id="gallery-photo-input"
             type="file"
             accept="image/jpeg,image/png,image/webp,image/*"
-            capture="environment"
             onChange={handleFileChange}
             className="sr-only"
           />
@@ -317,44 +328,67 @@ export function ReportSheet({
                 alt="Compressed street photo preview"
                 className="w-full h-full object-cover"
               />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="absolute bottom-2 right-2 rounded-lg bg-slate-950/85 text-white px-2.5 py-1.5 text-[11px] font-bold"
-              >
-                Change photo
-              </button>
+              <div className="absolute bottom-2 right-2 flex items-center gap-1.5">
+                <button
+                  id="retake-photo-btn"
+                  type="button"
+                  onClick={() => cameraInputRef.current?.click()}
+                  disabled={compressing}
+                  className="rounded-lg bg-slate-950/85 hover:bg-slate-950 text-white px-2.5 py-1.5 text-[11px] font-bold inline-flex items-center gap-1"
+                >
+                  <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Retake</span>
+                </button>
+                <button
+                  id="change-gallery-btn"
+                  type="button"
+                  onClick={() => galleryInputRef.current?.click()}
+                  disabled={compressing}
+                  className="rounded-lg bg-white/95 hover:bg-white text-slate-900 border border-slate-300 px-2.5 py-1.5 text-[11px] font-bold inline-flex items-center gap-1"
+                >
+                  <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Gallery</span>
+                </button>
+              </div>
+            </div>
+          ) : compressing ? (
+            <div className="w-full rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 flex flex-col items-center justify-center gap-1.5 text-slate-700">
+              <Loader2 className="w-6 h-6 animate-spin text-slate-700" />
+              <span className="text-[12px] font-bold">
+                Compressing &amp; stripping EXIF…
+              </span>
             </div>
           ) : (
-            <button
-              id="choose-photo-btn"
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={compressing}
-              className="w-full rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 active:bg-slate-200 px-4 py-6 flex flex-col items-center justify-center gap-1.5 text-slate-700 transition-colors"
-            >
-              {compressing ? (
-                <>
-                  <Loader2 className="w-6 h-6 animate-spin text-slate-700" />
-                  <span className="text-[12px] font-bold">
-                    Compressing & stripping EXIF…
+            <div className="space-y-1.5">
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  id="take-photo-btn"
+                  type="button"
+                  onClick={() => cameraInputRef.current?.click()}
+                  className="rounded-xl border-2 border-slate-900 bg-slate-900 hover:bg-slate-800 active:bg-slate-950 px-3 py-4 flex flex-col items-center justify-center gap-1.5 text-white transition-colors"
+                >
+                  <Camera className="w-6 h-6" aria-hidden="true" />
+                  <span className="text-[12px] font-extrabold leading-tight text-center">
+                    Take photo
                   </span>
-                </>
-              ) : (
-                <>
-                  <div className="flex items-center gap-2">
-                    <Camera className="w-6 h-6 text-slate-900" aria-hidden="true" />
-                    <Upload className="w-5 h-5 text-slate-500" aria-hidden="true" />
-                  </div>
-                  <span className="text-[13px] font-extrabold text-slate-900">
-                    Take or upload a photo
+                </button>
+
+                <button
+                  id="choose-gallery-btn"
+                  type="button"
+                  onClick={() => galleryInputRef.current?.click()}
+                  className="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 active:bg-slate-200 px-3 py-4 flex flex-col items-center justify-center gap-1.5 text-slate-900 transition-colors"
+                >
+                  <ImageIcon className="w-6 h-6 text-slate-700" aria-hidden="true" />
+                  <span className="text-[12px] font-extrabold leading-tight text-center">
+                    Choose from gallery
                   </span>
-                  <span className="text-[11px] text-slate-500">
-                    JPEG, PNG or WebP · compressed under 1 MB
-                  </span>
-                </>
-              )}
-            </button>
+                </button>
+              </div>
+              <p className="text-center text-[10px] text-slate-500">
+                JPEG, PNG or WebP · compressed under 1 MB with EXIF stripped
+              </p>
+            </div>
           )}
         </div>
 
