@@ -28,6 +28,7 @@ import {
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const UPLOAD_RATE_LIMIT = 6;
 const UPLOAD_WINDOW_SECONDS = 600; // 10 minutes
@@ -238,11 +239,11 @@ export async function POST(request: NextRequest) {
     }
     const message =
       err instanceof Error ? err.message : "Could not analyze photo right now.";
-    const isAiFailure = /AI output|AI response|Gemini|model/i.test(message);
+    const isAiFailure = /AI output|AI response|Gemini/i.test(message);
     return NextResponse.json(
       {
         error: isAiFailure
-          ? "The flood analysis service returned an unreadable response after retrying. Please try again in a moment."
+          ? "The AI could not analyze this photo right now. No pin was created. Please try again in a moment."
           : message,
       },
       { status: isAiFailure ? 502 : 500 }
