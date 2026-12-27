@@ -174,7 +174,7 @@ export function ReportSheet({
 
     setSubmitting(true);
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 30_000);
+    const timer = setTimeout(() => controller.abort(), 58_000);
 
     try {
       const formData = new FormData();
@@ -229,7 +229,7 @@ export function ReportSheet({
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
         setErrorMsg(
-          "Network is slow or timed out after 30s. No pin was created — please retry."
+          "This is taking too long. Check the map before retrying, in case the report was saved."
         );
       } else {
         setErrorMsg(
