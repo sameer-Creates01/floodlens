@@ -14,6 +14,10 @@ export class AiServiceConfigError extends Error {
   }
 }
 
+const FALLBACK_MODEL = "gemini-3.5-flash-lite";
+const PER_CALL_TIMEOUT_MS = 20_000;
+const AI_BUDGET_MS = 42_000; // stays under the route's 60s limit
+
 export interface AnalyzePhotoResult {
   analysis: FloodAnalysisRaw;
   aiSource: AiSource;
@@ -120,31 +124,50 @@ export async function analyzeFloodPhoto(params: {
   const ai = new GoogleGenAI({ apiKey });
   const base64Data = Buffer.from(params.bytes).toString("base64");
 
+  const deadline = Date.now() + AI_BUDGET_MS;
+
   const analysis = await analyzeWithSingleRetry(async (attempt, previousError) => {
     const promptText =
       attempt === 1
         ? FLOOD_ANALYSIS_PROMPT
         : `${FLOOD_ANALYSIS_PROMPT}\n\nIMPORTANT: Your previous response failed strict JSON validation (${previousError}). Return ONLY valid JSON matching the exact schema with no markdown fences or extra keys.`;
 
-    const response = await ai.models.generateContent({
-      model,
-      contents: [
-        {
-          inlineData: {
-            mimeType: params.mime,
-            data: base64Data,
+    const call = async (name: string) => {
+      const timeout = Math.min(PER_CALL_TIMEOUT_MS, deadline - Date.now());
+      if (timeout < 3_000) throw new Error("Gemini time budget used up");
+      const started = Date.now();
+      try {
+        const response = await ai.models.generateContent({
+          model: name,
+          contents: [
+            { inlineData: { mimeType: params.mime, data: base64Data } },
+            promptText,
+          ],
+          config: {
+            abortSignal: AbortSignal.timeout(timeout),
+            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+            responseMimeType: "application/json",
+            responseJsonSchema: GEMINI_RESPONSE_JSON_SCHEMA,
           },
-        },
-        promptText,
-      ],
-      config: {
-        // Per Gemini 3.8 Flash docs, sampling params like temperature are deprecated;
-        // use thinkingLevel (LOW saves latency/free-tier quota; MINIMAL is unsupported on 3.8 Flash).
-        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-        responseMimeType: "application/json",
-        responseJsonSchema: GEMINI_RESPONSE_JSON_SCHEMA,
-      },
-    });
+        });
+        console.log(`[gemini] ${name} ok in ${Date.now() - started}ms`);
+        return response;
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : String(err);
+        console.error(
+          `[gemini] ${name} failed after ${Date.now() - started}ms: ${reason.slice(0, 300)}`
+        );
+        throw new Error(`Gemini request failed (${name})`);
+      }
+    };
+
+    let response;
+    try {
+      response = await call(model);
+    } catch (err) {
+      if (model === FALLBACK_MODEL) throw err;
+      response = await call(FALLBACK_MODEL);
+    }
 
     return response.text ?? "";
   });
