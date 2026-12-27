@@ -81,7 +81,7 @@ export function ResultCard({ report, breakdown, onClose }: ResultCardProps) {
               </span>
             )}
 
-            {report.ai_source === "mock" && (
+            {report.ai_source === "mock" && !report.is_demo && (
               <span className="inline-flex items-center rounded-md bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide">
                 Mock AI
               </span>
